@@ -53,6 +53,17 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.0.1" date="2026-12-13">
+      <description>
+        <p>Fixes for orphan detection and cleaning history.</p>
+        <ul>
+          <li>Scan every Steam library, including SD cards and secondary drives.</li>
+          <li>List orphans even when the game name cannot be fetched.</li>
+          <li>Show the right message when Steam or the shader cache is missing.</li>
+          <li>Never overwrite a damaged cleaning history.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-08-02">
       <description>
         <p>Current release with UI updates and otter mascot branding.</p>

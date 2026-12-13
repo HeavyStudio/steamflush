@@ -31,6 +31,7 @@ SteamFlush is a lightweight, high-performance utility designed to identify and r
 - Go 1.25+
 - [Wails](https://wails.io/) installed (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
 - Node.js & npm/pnpm
+- GTK 3 and WebKitGTK 4.1 development packages (on Debian and Ubuntu: `sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev`)
 
 ### Build
 1. Clone the repository:
@@ -74,7 +75,7 @@ To use SteamFlush directly from your Game Library, we recommend adding it as a "
 
 ## Security & Reliability
 
-* **Sandboxing:** Path operations are strictly restricted to your specific Steam shadercache directory.
+* **Sandboxing:** Path operations are strictly restricted to the shadercache directories of your Steam libraries.
 * **Error Handling:** During a mass deletion, a folder that cannot be removed does not stop the others.
 * **Local Cache:** Game names are cached on disk to limit requests to Steam.
 
