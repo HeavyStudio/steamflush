@@ -1,6 +1,6 @@
 # SteamFlush
 
-SteamFlush is a lightweight, high-performance utility designed to identify and remove orphan shadercache folders from your Steam installation. Primarily targeted at **Steam Deck** users and Linux gaming enthusiasts, it helps reclaim significant disk space by cleaning up leftover cache files from uninstalled games.
+SteamFlush is a lightweight, high-performance utility designed to identify and remove orphan shadercache folders from your main Steam library. Primarily targeted at **Steam Deck** users and Linux gaming enthusiasts, it helps reclaim significant disk space by cleaning up leftover cache files from uninstalled games.
 
 ![Main window listing orphan shader caches with their size](screenshots/main_window.png)
 
@@ -13,8 +13,8 @@ SteamFlush is a lightweight, high-performance utility designed to identify and r
 ## Features
 
 - **Automated Scanning:** Quickly identifies orphan shadercache directories.
-- **Mass Deletion:** Supports batch processing to free up disk space in seconds.
-- **Steam Integration:** Fetches game names via Steam API to provide context for the files you are deleting.
+- **Mass Deletion:** Deletes every listed folder at once, after confirmation.
+- **Steam Integration:** Fetches game names from the Steam Store API to provide context for the files you are deleting.
 - **Safe Operations:** Implements strict path validation to prevent path traversal and accidental system file deletion.
 - **Modern UI:** Built with Svelte 5 for a responsive, clean, and intuitive interface.
 
@@ -23,7 +23,7 @@ SteamFlush is a lightweight, high-performance utility designed to identify and r
 - **Backend:** Go (Wails framework)
 - **Frontend:** Svelte 5 (TypeScript)
 - **Styling:** CSS
-- **API:** Steam Web API
+- **API:** Steam Store API
 
 ## Installation
 
@@ -75,8 +75,13 @@ To use SteamFlush directly from your Game Library, we recommend adding it as a "
 ## Security & Reliability
 
 * **Sandboxing:** Path operations are strictly restricted to your specific Steam shadercache directory.
-* **Atomic Operations:** Uses batch processing with error handling to ensure data integrity during mass deletions.
-* **Rate Limiting:** Includes robust handling for Steam API rate limits and local caching to minimize network overhead.
+* **Error Handling:** During a mass deletion, a folder that cannot be removed does not stop the others.
+* **Local Cache:** Game names are cached on disk to limit requests to Steam.
+
+## Known Limitations
+
+* Only the main Steam library is scanned. Additional libraries (secondary drives, SD cards) are not supported yet, and a game installed in one of them may be listed as orphan if its shader cache is in the main library.
+* A folder is listed only once the name of its game is known. Offline, or when Steam limits requests, some orphans may be missing.
 
 ## License
 
