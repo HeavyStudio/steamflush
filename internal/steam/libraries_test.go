@@ -54,7 +54,7 @@ func TestFindOrphansAcrossLibraries(t *testing.T) {
 		writeFile(t, path, "1234")
 	}
 
-	got, err := NewScanner(main).FindOrphans()
+	got, err := NewScanner(main).FindOrphans(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestFindOrphansCountsAnAliasedLibraryOnce(t *testing.T) {
 	writeLibraryFolders(t, main, listedLibrary{root: alias})
 	writeFile(t, filepath.Join(main.ShaderCacheDir, "20", "a"), "1234")
 
-	got, err := NewScanner(main).FindOrphans()
+	got, err := NewScanner(main).FindOrphans(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestUnreadableLibraryListStopsEverything(t *testing.T) {
 			writeFile(t, cache, "1234")
 			scanner := NewScanner(info)
 
-			if _, err := scanner.FindOrphans(); err == nil {
+			if _, err := scanner.FindOrphans(t.Context()); err == nil {
 				t.Error("FindOrphans() = nil error, want an error")
 			}
 			if err := scanner.RemoveShaderCache("20"); err == nil {

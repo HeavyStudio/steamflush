@@ -21,7 +21,7 @@ func loadCache() map[string]string {
 		return make(map[string]string)
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // path built from the user's cache directory
 	if err != nil {
 		return make(map[string]string)
 	}
@@ -41,7 +41,7 @@ func saveCache(cache map[string]string) {
 		return
 	}
 
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		fmt.Printf("Warning: failed to create cache directory: %v\n", err)
 		return
 	}
@@ -52,7 +52,7 @@ func saveCache(cache map[string]string) {
 		return
 	}
 
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		fmt.Printf("Warning: failed to save cache to disk: %v\n", err)
 	}
 }

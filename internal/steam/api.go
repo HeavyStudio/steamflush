@@ -1,7 +1,9 @@
 package steam
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -21,7 +23,7 @@ var ErrNotSteamApp = fmt.Errorf("not a valid steam app")
 // GetAppNamesBatch retrieves names for a slice of app IDs in parallel. IDs that
 // Steam does not know as apps map to an empty name; IDs that could not be
 // resolved are absent from the result.
-func GetAppNamesBatch(appIDs []string) (map[string]string, error) {
+func GetAppNamesBatch(ctx context.Context, appIDs []string) (map[string]string, error) {
 	cache := loadCache()
 	results := make(map[string]string)
 
@@ -43,9 +45,9 @@ func GetAppNamesBatch(appIDs []string) (map[string]string, error) {
 		}
 
 		g.Go(func() error {
-			name, err := GetAppName(id)
+			name, err := GetAppName(ctx, id)
 			if err != nil {
-				if err == ErrNotSteamApp {
+				if errors.Is(err, ErrNotSteamApp) {
 					// Cache the negative result so we don't re-query non-apps.
 					mu.Lock()
 					fetched[id] = ""
@@ -76,16 +78,21 @@ func GetAppNamesBatch(appIDs []string) (map[string]string, error) {
 }
 
 // GetAppName fetches the game name from Steam store API
-func GetAppName(appID string) (string, error) {
+func GetAppName(ctx context.Context, appID string) (string, error) {
 	safeAppID := url.QueryEscape(appID)
 	urlStr := "https://store.steampowered.com/api/appdetails?appids=%s"
 	targetURL := fmt.Sprintf(urlStr, safeAppID)
 
-	resp, err := httpClient.Get(targetURL)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	// The body is only read: a close error changes nothing.
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusTooManyRequests {
 		return "", fmt.Errorf("steam API rate limit hit (429)")

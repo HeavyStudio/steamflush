@@ -102,7 +102,7 @@ func TestFindOrphans(t *testing.T) {
 	writeFile(t, filepath.Join(info.ShaderCacheDir, "40"), "a file, not a directory")
 	writeFile(t, filepath.Join(info.AppsDir, "appmanifest_10.acf"), "")
 
-	got, err := NewScanner(info).FindOrphans()
+	got, err := NewScanner(info).FindOrphans(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestFindOrphansWithoutShaderCacheDirectory(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "shadercache")
 
-	got, err := NewScanner(&Info{ShaderCacheDir: path}).FindOrphans()
+	got, err := NewScanner(&Info{ShaderCacheDir: path}).FindOrphans(t.Context())
 
 	if err != nil || len(got) != 0 {
 		t.Errorf("FindOrphans() = %+v, %v, want no orphans and no error", got, err)
@@ -132,7 +132,7 @@ func TestFindOrphansWhenShaderCacheIsNotADirectory(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "shadercache")
 	writeFile(t, path, "")
 
-	if _, err := NewScanner(&Info{ShaderCacheDir: path}).FindOrphans(); err == nil {
+	if _, err := NewScanner(&Info{ShaderCacheDir: path}).FindOrphans(t.Context()); err == nil {
 		t.Error("FindOrphans() = nil error, want an error")
 	}
 }
@@ -144,7 +144,7 @@ func TestRemoveShaderCacheBatch(t *testing.T) {
 	writeFile(t, filepath.Join(info.ShaderCacheDir, "10", "a.bin"), "1234")
 	writeFile(t, filepath.Join(info.ShaderCacheDir, "20", "a.bin"), "123456")
 
-	failed := NewScanner(info).RemoveShaderCacheBatch([]string{"10", "bad", "20"})
+	failed := NewScanner(info).RemoveShaderCacheBatch(t.Context(), []string{"10", "bad", "20"})
 
 	if want := []string{"bad"}; !reflect.DeepEqual(failed, want) {
 		t.Errorf("failed IDs = %v, want %v", failed, want)

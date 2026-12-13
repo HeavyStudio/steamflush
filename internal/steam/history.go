@@ -33,14 +33,13 @@ func getHistoryFilePath() string {
 		configDir = "."
 	}
 	appDir := filepath.Join(configDir, "steamflush")
-	os.MkdirAll(appDir, 0755)
 	return filepath.Join(appDir, "history.json")
 }
 
 // Load history from disk
 func LoadHistory() ([]CleanRecord, error) {
 	filepath := getHistoryFilePath()
-	data, err := os.ReadFile(filepath)
+	data, err := os.ReadFile(filepath) //nolint:gosec // path built from the user's config directory
 	if err != nil {
 		if os.IsNotExist(err) {
 			return []CleanRecord{}, nil
@@ -84,7 +83,11 @@ func AddCleanRecord(itemsCount int, bytesFreed int64, items []CleanedItem) error
 		return err
 	}
 
-	return replaceFile(getHistoryFilePath(), data)
+	path := getHistoryFilePath()
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return fmt.Errorf("create history directory: %w", err)
+	}
+	return replaceFile(path, data)
 }
 
 func isCorrupt(err error) bool {
