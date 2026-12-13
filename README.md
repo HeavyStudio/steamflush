@@ -2,6 +2,14 @@
 
 SteamFlush is a lightweight, high-performance utility designed to identify and remove orphan shadercache folders from your Steam installation. Primarily targeted at **Steam Deck** users and Linux gaming enthusiasts, it helps reclaim significant disk space by cleaning up leftover cache files from uninstalled games.
 
+![Main window listing orphan shader caches with their size](screenshots/main_window.png)
+
+## Screenshots
+
+| Cleaning history | Nothing left to clean |
+| --- | --- |
+| ![History of past cleanups and the total space recovered](screenshots/clean_history.png) | ![Message shown when no orphan folder is found](screenshots/system_clean.png) |
+
 ## Features
 
 - **Automated Scanning:** Quickly identifies orphan shadercache directories.
