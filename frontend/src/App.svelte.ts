@@ -73,8 +73,7 @@ export function createAppState() {
       isSteamFound = true;
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      // Check if the error is specifically about the missing directory
-      if (msg.includes("shadercache directory not found")) {
+      if (msg.includes("steam installation not found")) {
         isSteamFound = false;
       } else {
         errorMessage = msg;

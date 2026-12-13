@@ -118,24 +118,22 @@ func TestFindOrphans(t *testing.T) {
 
 func TestFindOrphansWithoutShaderCacheDirectory(t *testing.T) {
 	t.Parallel()
+	path := filepath.Join(t.TempDir(), "shadercache")
 
-	tests := []struct {
-		name  string
-		setup func(t *testing.T, path string)
-	}{
-		{"missing", func(*testing.T, string) {}},
-		{"not a directory", func(t *testing.T, path string) { writeFile(t, path, "") }},
+	got, err := NewScanner(&Info{ShaderCacheDir: path}).FindOrphans()
+
+	if err != nil || len(got) != 0 {
+		t.Errorf("FindOrphans() = %+v, %v, want no orphans and no error", got, err)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			path := filepath.Join(t.TempDir(), "shadercache")
-			tt.setup(t, path)
+}
 
-			if _, err := NewScanner(&Info{ShaderCacheDir: path}).FindOrphans(); err == nil {
-				t.Error("FindOrphans() = nil error, want an error")
-			}
-		})
+func TestFindOrphansWhenShaderCacheIsNotADirectory(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "shadercache")
+	writeFile(t, path, "")
+
+	if _, err := NewScanner(&Info{ShaderCacheDir: path}).FindOrphans(); err == nil {
+		t.Error("FindOrphans() = nil error, want an error")
 	}
 }
 

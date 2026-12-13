@@ -41,7 +41,7 @@ func (a *App) startup(ctx context.Context) {
 // ScanOrphans acts as a gateway to trigger the isolated steam service scanner
 func (a *App) ScanOrphans() ([]steam.AppInfo, error) {
 	if !a.isSteamFound {
-		return nil, fmt.Errorf("steam installation not detected")
+		return nil, steam.ErrSteamNotFound
 	}
 
 	if a.scanner == nil {
