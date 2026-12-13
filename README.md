@@ -1,6 +1,6 @@
 # SteamFlush
 
-SteamFlush is a lightweight, high-performance utility designed to identify and remove orphan shadercache folders from your main Steam library. Primarily targeted at **Steam Deck** users and Linux gaming enthusiasts, it helps reclaim significant disk space by cleaning up leftover cache files from uninstalled games.
+SteamFlush is a lightweight, high-performance utility designed to identify and remove orphan shadercache folders from your Steam libraries. Primarily targeted at **Steam Deck** users and Linux gaming enthusiasts, it helps reclaim significant disk space by cleaning up leftover cache files from uninstalled games.
 
 ![Main window listing orphan shader caches with their size](screenshots/main_window.png)
 
@@ -80,7 +80,8 @@ To use SteamFlush directly from your Game Library, we recommend adding it as a "
 
 ## Known Limitations
 
-* Only the main Steam library is scanned. Additional libraries (secondary drives, SD cards) are not supported yet, and a game installed in one of them may be listed as orphan if its shader cache is in the main library.
+* Games in a library that cannot be read, such as a removed SD card, are considered installed, based on the list kept by Steam.
+* The Flatpak version can only read additional libraries located under `/run/media`, `/media` or `/mnt`.
 * Offline, or when Steam limits requests, games whose name is not cached yet are listed as "Unknown Game". This may include caches of non-Steam games added to your library.
 
 ## License

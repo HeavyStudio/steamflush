@@ -1,9 +1,11 @@
 package steam
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -17,42 +19,38 @@ func NewScanner(info *Info) *Scanner {
 	return &Scanner{info: info}
 }
 
-// FindOrphans browses the shadercache folder to spot abandoned directories
+// FindOrphans browses the shadercache folder of every library to spot abandoned directories
 func (s *Scanner) FindOrphans() ([]AppInfo, error) {
-	info, err := os.Stat(s.info.ShaderCacheDir)
+	libs, unreachable, err := s.libraries()
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("failed to access shadercache directory: %w", err)
-	}
-
-	if !info.IsDir() {
-		return nil, fmt.Errorf("shadercache path is not a directory")
-	}
-
-	files, err := os.ReadDir(s.info.ShaderCacheDir)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read shadercache directory: %w", err)
+		return nil, err
 	}
 
 	var orphans []string
-	for _, file := range files {
-		if file.IsDir() {
-			appID := file.Name()
+	seen := make(map[string]bool)
+	for _, lib := range libs {
+		files, err := os.ReadDir(lib.shaderCacheDir)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("failed to read shadercache directory: %w", err)
+		}
 
-			if strings.Trim(appID, "0123456789") != "" {
+		for _, file := range files {
+			appID := file.Name()
+			if !file.IsDir() || seen[appID] || strings.Trim(appID, "0123456789") != "" {
 				continue
 			}
+			seen[appID] = true
 
-			manifestPath := filepath.Join(s.info.AppsDir, "appmanifest_"+appID+".acf")
-			_, err := os.Stat(manifestPath)
+			installed, err := isInstalled(appID, libs, unreachable)
 			if err != nil {
-				if os.IsNotExist(err) {
-					orphans = append(orphans, appID)
-				} else {
-					fmt.Printf("Warning: failed to check manifest for app %s: %v\n", appID, err)
-				}
+				fmt.Printf("Warning: failed to check manifest for app %s: %v\n", appID, err)
+				continue
+			}
+			if !installed {
+				orphans = append(orphans, appID)
 			}
 		}
 	}
@@ -72,8 +70,7 @@ func (s *Scanner) FindOrphans() ([]AppInfo, error) {
 			name = "Unknown Game (" + appID + ")"
 		}
 
-		folderPath := filepath.Join(s.info.ShaderCacheDir, appID)
-		size := s.GetDirectorySize(folderPath)
+		size := s.cacheSize(appID, libs)
 
 		results = append(results, AppInfo{
 			AppID: appID,
@@ -83,6 +80,39 @@ func (s *Scanner) FindOrphans() ([]AppInfo, error) {
 	}
 
 	return results, nil
+}
+
+func isInstalled(appID string, libs []library, unreachable map[string]bool) (bool, error) {
+	if unreachable[appID] {
+		return true, nil
+	}
+	for _, lib := range libs {
+		_, err := os.Stat(filepath.Join(lib.appsDir, "appmanifest_"+appID+".acf"))
+		if err == nil {
+			return true, nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return false, err
+		}
+	}
+	return false, nil
+}
+
+// cacheSize adds up the app's shader cache across libraries, counting a folder
+// reachable through two paths only once.
+func (s *Scanner) cacheSize(appID string, libs []library) int64 {
+	var size int64
+	var seen []os.FileInfo
+	for _, lib := range libs {
+		path := filepath.Join(lib.shaderCacheDir, appID)
+		info, err := os.Lstat(path)
+		if err != nil || slices.ContainsFunc(seen, func(other os.FileInfo) bool { return os.SameFile(info, other) }) {
+			continue
+		}
+		seen = append(seen, info)
+		size += s.GetDirectorySize(path)
+	}
+	return size
 }
 
 // GetOrphanInfo resolves the display metadata (name + size) for a single
@@ -95,8 +125,11 @@ func (s *Scanner) GetOrphanInfo(appID string) (AppInfo, error) {
 		return AppInfo{}, fmt.Errorf("invalid appID")
 	}
 
-	folderPath := filepath.Join(s.info.ShaderCacheDir, appID)
-	size := s.GetDirectorySize(folderPath)
+	libs, _, err := s.libraries()
+	if err != nil {
+		return AppInfo{}, err
+	}
+	size := s.cacheSize(appID, libs)
 
 	names, err := GetAppNamesBatch([]string{appID})
 	if err != nil {
@@ -137,21 +170,25 @@ func (s *Scanner) GetDirectorySize(path string) int64 {
 	return size
 }
 
-// RemoveShaderCache safely deletes the target shadercache folder for a specific AppID
+// RemoveShaderCache safely deletes the shadercache folders of a specific AppID in every library
 func (s *Scanner) RemoveShaderCache(appID string) error {
 	if appID == "" || strings.Trim(appID, "0123456789") != "" {
 		return fmt.Errorf("invalid appID")
 	}
 
-	targetPath := filepath.Join(s.info.ShaderCacheDir, appID)
-	cleaned := filepath.Clean(targetPath)
-
-	if !strings.HasPrefix(cleaned, s.info.ShaderCacheDir+string(filepath.Separator)) {
-		return fmt.Errorf("security violation: path traversal detected")
+	libs, _, err := s.libraries()
+	if err != nil {
+		return err
 	}
 
-	if err := os.RemoveAll(cleaned); err != nil {
-		return fmt.Errorf("failed to delete shadercache for %s: %w", appID, err)
+	for _, lib := range libs {
+		cleaned := filepath.Join(lib.shaderCacheDir, appID)
+		if !strings.HasPrefix(cleaned, filepath.Clean(lib.shaderCacheDir)+string(filepath.Separator)) {
+			return fmt.Errorf("security violation: path traversal detected")
+		}
+		if err := os.RemoveAll(cleaned); err != nil {
+			return fmt.Errorf("failed to delete shadercache for %s: %w", appID, err)
+		}
 	}
 	return nil
 }
@@ -169,9 +206,14 @@ func (s *Scanner) RemoveShaderCacheBatch(appIDs []string) []string {
 	var historyItems []CleanedItem
 	var totalBytesFreed int64
 
+	libs, _, err := s.libraries()
+	if err != nil {
+		fmt.Printf("Warning: failed to list Steam libraries: %v\n", err)
+		return appIDs
+	}
+
 	for _, id := range appIDs {
-		dirPath := filepath.Join(s.info.ShaderCacheDir, id)
-		size := s.GetDirectorySize(dirPath)
+		size := s.cacheSize(id, libs)
 
 		name := names[id]
 		if name == "" {
