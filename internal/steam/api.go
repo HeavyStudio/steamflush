@@ -18,7 +18,9 @@ var httpClient = &http.Client{
 // ErrNotSteamApp is returned if the ID is not a Steam game.
 var ErrNotSteamApp = fmt.Errorf("not a valid steam app")
 
-// GetAppNamesBatch retrieves names for a slice of app IDs in parallel.
+// GetAppNamesBatch retrieves names for a slice of app IDs in parallel. IDs that
+// Steam does not know as apps map to an empty name; IDs that could not be
+// resolved are absent from the result.
 func GetAppNamesBatch(appIDs []string) (map[string]string, error) {
 	cache := loadCache()
 	results := make(map[string]string)
@@ -34,7 +36,7 @@ func GetAppNamesBatch(appIDs []string) (map[string]string, error) {
 	for _, id := range appIDs {
 		id := id
 		if name, ok := cache[id]; ok {
-			if name != "" && name != "Unknown Game" {
+			if name != "Unknown Game" {
 				results[id] = name
 			}
 			continue
@@ -66,9 +68,7 @@ func GetAppNamesBatch(appIDs []string) (map[string]string, error) {
 	// the successfully resolved names to the caller.
 	for id, name := range fetched {
 		cache[id] = name
-		if name != "" {
-			results[id] = name
-		}
+		results[id] = name
 	}
 
 	saveCache(cache)

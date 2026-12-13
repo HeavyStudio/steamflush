@@ -64,9 +64,12 @@ func (s *Scanner) FindOrphans() ([]AppInfo, error) {
 
 	var results []AppInfo
 	for _, appID := range orphans {
-		name, ok := names[appID]
-		if !ok || name == "" {
+		name, resolved := names[appID]
+		if resolved && name == "" {
 			continue
+		}
+		if !resolved {
+			name = "Unknown Game (" + appID + ")"
 		}
 
 		folderPath := filepath.Join(s.info.ShaderCacheDir, appID)

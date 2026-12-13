@@ -95,7 +95,7 @@ func TestFindOrphans(t *testing.T) {
 	isolateUserDirs(t)
 	saveCache(map[string]string{"10": "Installed", "20": "Orphan", "30": ""})
 	info := newLibrary(t)
-	for _, dir := range []string{"10", "20", "30", "not-an-app"} {
+	for _, dir := range []string{"10", "20", "30", "50", "not-an-app"} {
 		writeFile(t, filepath.Join(info.ShaderCacheDir, dir, "a.bin"), "1234")
 	}
 	writeFile(t, filepath.Join(info.ShaderCacheDir, "20", "nested", "b.bin"), "123456")
@@ -107,7 +107,10 @@ func TestFindOrphans(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []AppInfo{{AppID: "20", Name: "Orphan", Size: 10}}
+	want := []AppInfo{
+		{AppID: "20", Name: "Orphan", Size: 10},
+		{AppID: "50", Name: "Unknown Game (50)", Size: 4},
+	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("FindOrphans() = %+v, want %+v", got, want)
 	}

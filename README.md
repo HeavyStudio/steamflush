@@ -81,7 +81,7 @@ To use SteamFlush directly from your Game Library, we recommend adding it as a "
 ## Known Limitations
 
 * Only the main Steam library is scanned. Additional libraries (secondary drives, SD cards) are not supported yet, and a game installed in one of them may be listed as orphan if its shader cache is in the main library.
-* A folder is listed only once the name of its game is known. Offline, or when Steam limits requests, some orphans may be missing.
+* Offline, or when Steam limits requests, games whose name is not cached yet are listed as "Unknown Game". This may include caches of non-Steam games added to your library.
 
 ## License
 
