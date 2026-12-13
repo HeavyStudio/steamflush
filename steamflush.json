@@ -12,7 +12,10 @@
         "--device=dri",
         "--filesystem=~/.steam",
         "--filesystem=~/.local/share/Steam",
-        "--filesystem=~/.var/app/com.valvesoftware.Steam"
+        "--filesystem=~/.var/app/com.valvesoftware.Steam",
+        "--filesystem=/run/media",
+        "--filesystem=/media",
+        "--filesystem=/mnt"
     ],
     "modules": [
         {
