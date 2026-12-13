@@ -20,14 +20,14 @@ SteamFlush is a lightweight, high-performance utility designed to identify and r
 ## Installation
 
 ### Prerequisites
-- Go 1.21+
+- Go 1.25+
 - [Wails](https://wails.io/) installed (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
 - Node.js & npm/pnpm
 
 ### Build
 1. Clone the repository:
    ```bash
-   git clone <your-repository-url>
+   git clone https://github.com/HeavyStudio/steamflush.git
    cd steamflush
    ```
 
