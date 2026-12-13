@@ -22,7 +22,7 @@ func (s *Scanner) FindOrphans() ([]AppInfo, error) {
 	info, err := os.Stat(s.info.ShaderCacheDir)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return nil, fmt.Errorf("shadercache directory not found: %w", err)
+			return nil, nil
 		}
 		return nil, fmt.Errorf("failed to access shadercache directory: %w", err)
 	}
