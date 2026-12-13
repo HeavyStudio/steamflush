@@ -1,6 +1,7 @@
 package steam
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -20,7 +21,7 @@ func NewScanner(info *Info) *Scanner {
 }
 
 // FindOrphans browses the shadercache folder of every library to spot abandoned directories
-func (s *Scanner) FindOrphans() ([]AppInfo, error) {
+func (s *Scanner) FindOrphans(ctx context.Context) ([]AppInfo, error) {
 	libs, unreachable, err := s.libraries()
 	if err != nil {
 		return nil, err
@@ -55,7 +56,7 @@ func (s *Scanner) FindOrphans() ([]AppInfo, error) {
 		}
 	}
 
-	names, err := GetAppNamesBatch(orphans)
+	names, err := GetAppNamesBatch(ctx, orphans)
 	if err != nil {
 		fmt.Printf("Warning: failed to fetch game names: %v\n", err)
 	}
@@ -120,7 +121,7 @@ func (s *Scanner) cacheSize(appID string, libs []library) int64 {
 // before any deletion; the name is resolved cache-first, so in the normal
 // flow (the name was already cached during the scan) this triggers no network
 // request. Falls back to a placeholder name if resolution fails.
-func (s *Scanner) GetOrphanInfo(appID string) (AppInfo, error) {
+func (s *Scanner) GetOrphanInfo(ctx context.Context, appID string) (AppInfo, error) {
 	if appID == "" || strings.Trim(appID, "0123456789") != "" {
 		return AppInfo{}, fmt.Errorf("invalid appID")
 	}
@@ -131,7 +132,7 @@ func (s *Scanner) GetOrphanInfo(appID string) (AppInfo, error) {
 	}
 	size := s.cacheSize(appID, libs)
 
-	names, err := GetAppNamesBatch([]string{appID})
+	names, err := GetAppNamesBatch(ctx, []string{appID})
 	if err != nil {
 		// Non-fatal: keep the size and fall back to a placeholder name.
 		fmt.Printf("Warning: failed to fetch name for app %s: %v\n", appID, err)
@@ -194,15 +195,14 @@ func (s *Scanner) RemoveShaderCache(appID string) error {
 }
 
 // RemoveShaderCacheBatch iterates through a list of AppIDs and attempts to remove their shadercache folders
-func (s *Scanner) RemoveShaderCacheBatch(appIDs []string) []string {
-	names, err := GetAppNamesBatch(appIDs)
+func (s *Scanner) RemoveShaderCacheBatch(ctx context.Context, appIDs []string) []string {
+	names, err := GetAppNamesBatch(ctx, appIDs)
 	if err != nil {
 		fmt.Printf("Warning: failed to fetch game names for history: %v\n", err)
 		names = make(map[string]string)
 	}
 
 	var failedIDs []string
-	var cleanedItems []string
 	var historyItems []CleanedItem
 	var totalBytesFreed int64
 
@@ -223,7 +223,6 @@ func (s *Scanner) RemoveShaderCacheBatch(appIDs []string) []string {
 		if err := s.RemoveShaderCache(id); err != nil {
 			failedIDs = append(failedIDs, id)
 		} else {
-			cleanedItems = append(cleanedItems, id)
 			totalBytesFreed += size
 			historyItems = append(historyItems, CleanedItem{
 				AppID: id,

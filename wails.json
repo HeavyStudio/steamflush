@@ -10,5 +10,5 @@
     "name": "Jonathan Alfonso",
     "email": "ajonathan34080@gmail.com"
   },
-  "args": "-tags webkit2gtk_4_1"
+  "build:tags": "webkit2_41"
 }

@@ -47,7 +47,7 @@ func (a *App) ScanOrphans() ([]steam.AppInfo, error) {
 	if a.scanner == nil {
 		return nil, fmt.Errorf("steam scanner service is not initialized")
 	}
-	return a.scanner.FindOrphans()
+	return a.scanner.FindOrphans(a.ctx)
 }
 
 // DeleteOrphan forwards the deletion request to the internal scanner service and records it in history
@@ -59,7 +59,7 @@ func (a *App) DeleteOrphan(appID string) error {
 	// 1. Résoudre les métadonnées du seul app ciblé (la taille doit être lue
 	// avant la suppression). Pas de scan complet ni de requêtes réseau pour
 	// tous les orphelins comme auparavant.
-	target, err := a.scanner.GetOrphanInfo(appID)
+	target, err := a.scanner.GetOrphanInfo(a.ctx, appID)
 	if err != nil {
 		return err
 	}
@@ -113,7 +113,7 @@ func (a *App) RemoveShaderCacheBatch(appIDs []string) []string {
 
 	// Le scanner s'occupe déjà de supprimer les dossiers ET de sauvegarder
 	// la session dans l'historique via AddCleanRecord
-	return a.scanner.RemoveShaderCacheBatch(appIDs)
+	return a.scanner.RemoveShaderCacheBatch(a.ctx, appIDs)
 }
 
 func (a *App) GetCleanHistory() ([]steam.CleanRecord, error) {
