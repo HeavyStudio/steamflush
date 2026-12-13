@@ -10,7 +10,7 @@ title: Home
   <span class="badge">GPL-3.0 License</span>
 </div>
 
-**SteamFlush** is a lightweight, open-source desktop utility built with **Go** and **Wails** to help you reclaim disk space by safely removing orphaned shader caches from your main Steam library on Linux and Steam Deck.
+**SteamFlush** is a lightweight, open-source desktop utility built with **Go** and **Wails** to help you reclaim disk space by safely removing orphaned shader caches from your Steam libraries on Linux and Steam Deck.
 
 <div style="margin: 25px 0;">
   <a href="https://github.com/heavystudio/steamflush/releases" class="btn-cta">Download Latest Release</a>
@@ -38,7 +38,7 @@ title: Home
 
 ## Key Features
 
-* **Automatic Detection:** Scans your main Steam library to identify leftover shader cache directories from uninstalled games.
+* **Automatic Detection:** Scans your Steam libraries to identify leftover shader cache directories from uninstalled games.
 * **Safe & Transparent:** Preview the associated games and their size, and confirm before anything is deleted.
 * **Fast & Lightweight:** Native binary execution with low memory usage and instant startup.
 * **Flatpak Ready:** Distributed as a Flatpak bundle.
@@ -66,7 +66,7 @@ Download the `.flatpak` bundle directly from the releases page and install it vi
 ➔ Yes. Shader caches are auto-generated. Deleting caches for uninstalled games frees up disk space without affecting your installed games or save files.
 
 **Does it support secondary drives and SD cards?**  
-➔ Not yet. Only the main Steam library is scanned. A game installed on another drive may be listed as orphan if its shader cache is in the main library.
+➔ Yes, from version 1.0.1. Every library listed by Steam is scanned. Games on a removed drive or SD card are considered installed. The Flatpak version can only read additional libraries located under `/run/media`, `/media` or `/mnt`.
 
 **Will Steam regenerate shader caches if I reinstall a game?**  
 ➔ Yes. If you reinstall a game, Steam will automatically download or compile the necessary shader cache files again.
