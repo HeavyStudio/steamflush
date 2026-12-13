@@ -2,6 +2,8 @@ package steam
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"time"
@@ -54,11 +56,17 @@ func LoadHistory() ([]CleanRecord, error) {
 	return store.Records, nil
 }
 
-// Save a new cleaning session
+// AddCleanRecord saves a new cleaning session. A history that cannot be parsed
+// is set aside as a backup instead of being overwritten.
 func AddCleanRecord(itemsCount int, bytesFreed int64, items []CleanedItem) error {
 	records, err := LoadHistory()
 	if err != nil {
-		records = []CleanRecord{}
+		if !isCorrupt(err) {
+			return fmt.Errorf("load history: %w", err)
+		}
+		if err := backUpHistory(); err != nil {
+			return fmt.Errorf("back up corrupt history: %w", err)
+		}
 	}
 
 	newRecord := CleanRecord{
@@ -76,5 +84,37 @@ func AddCleanRecord(itemsCount int, bytesFreed int64, items []CleanedItem) error
 		return err
 	}
 
-	return os.WriteFile(getHistoryFilePath(), data, 0644)
+	return replaceFile(getHistoryFilePath(), data)
+}
+
+func isCorrupt(err error) bool {
+	var syntaxErr *json.SyntaxError
+	var typeErr *json.UnmarshalTypeError
+	return errors.As(err, &syntaxErr) || errors.As(err, &typeErr)
+}
+
+func backUpHistory() error {
+	path := getHistoryFilePath()
+	return os.Rename(path, path+"."+time.Now().Format("20060102-150405.000")+".bak")
+}
+
+// replaceFile writes data beside path and renames it over, so that an
+// interrupted write never leaves a truncated file.
+func replaceFile(path string, data []byte) (err error) {
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			// The write error is what matters; the leftover file is harmless.
+			_ = os.Remove(tmp.Name())
+		}
+	}()
+
+	_, writeErr := tmp.Write(data)
+	if err := errors.Join(writeErr, tmp.Sync(), tmp.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
